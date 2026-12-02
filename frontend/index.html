@@ -9,9 +9,107 @@
 </head>
 <body>
 
-<div class="app-shell">
+<!-- PAGE D'ACCUEIL -->
+<section id="welcome-page" class="welcome-page">
+
+    <header class="welcome-header">
+        <div class="welcome-brand">
+            <span class="brand-mark">F</span>
+            <span>FLOWDESK</span>
+        </div>
+
+        <div class="institution-logos">
+            <img src="assets/fidp.png" alt="FIDP">
+            <img src="assets/ra9m.png" alt="RA9M">
+        </div>
+    </header>
+
+    <main class="landing-container">
+
+        <div class="project-label">
+            PROJET ACADÉMIQUE · MASTER PROFESSIONNEL
+        </div>
+
+        <h1>Bienvenue sur <span>FlowDesk</span></h1>
+
+        <h2>
+            Plateforme de gestion et de suivi des demandes internes
+        </h2>
+
+        <p class="project-description">
+            FLOWDESK est une application web conçue pour simplifier
+            la gestion des demandes internes au sein d'une organisation.
+            Elle permet de centraliser les demandes, de suivre leur
+            évolution, de gérer les priorités et d'améliorer
+            l'organisation de leur traitement grâce à une interface
+            simple et intuitive.
+        </p>
+
+        <div class="project-objectives">
+
+            <div class="objective">
+                <span>01</span>
+                <div>
+                    <strong>Centralisation</strong>
+                    <small>Regrouper les demandes dans un seul espace.</small>
+                </div>
+            </div>
+
+            <div class="objective">
+                <span>02</span>
+                <div>
+                    <strong>Suivi</strong>
+                    <small>Suivre chaque demande et son évolution.</small>
+                </div>
+            </div>
+
+            <div class="objective">
+                <span>03</span>
+                <div>
+                    <strong>Organisation</strong>
+                    <small>Gérer les priorités et les statuts.</small>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="academic-details">
+            <div>
+                <span>PROJET RÉALISÉ PAR</span>
+                <strong>Amina El Hakik</strong>
+            </div>
+
+            <div>
+                <span>CADRE ACADÉMIQUE</span>
+                <strong>Candidature au Master Professionnel</strong>
+            </div>
+
+            <div>
+                <span>ANNÉE ACADÉMIQUE</span>
+                <strong>2026 – 2027</strong>
+            </div>
+        </div>
+
+        <button id="start-button" class="start-button">
+            Commencer <span>→</span>
+        </button>
+
+    </main>
+
+    <footer class="welcome-footer">
+        <strong>FLOWDESK</strong>
+        <span>Projet académique · 2026–2027</span>
+    </footer>
+
+</section>
+
+
+<!-- APPLICATION DASHBOARD -->
+
+<div class="app-shell hidden" id="app-shell">
 
     <aside class="sidebar">
+
         <div class="brand">
             <span class="brand-mark">F</span>
             <div>
@@ -33,21 +131,38 @@
         <button class="nav-link" data-page="create">
             ＋ Create Request
         </button>
+
+        <div class="sidebar-bottom">
+            <span class="avatar">AH</span>
+            <div>
+                <strong>Amina El Hakik</strong>
+                <small>Administrator</small>
+            </div>
+        </div>
+
     </aside>
+
 
     <main class="main-content">
 
         <header class="topbar">
-            <h1 id="page-title">Dashboard</h1>
+            <div>
+                <p class="eyebrow">WORKSPACE / REQUESTS</p>
+                <h1 id="page-title">Dashboard</h1>
+            </div>
             <span id="today-label"></span>
         </header>
 
         <div id="alert" class="alert hidden"></div>
 
+
+        <!-- DASHBOARD -->
+
         <section id="dashboard-page" class="page">
 
-            <div class="welcome">
+            <div class="dashboard-welcome">
                 <div>
+                    <p class="eyebrow light">OVERVIEW</p>
                     <h2>Manage requests efficiently.</h2>
                     <p>Track and organize your internal requests.</p>
                 </div>
@@ -58,62 +173,83 @@
             </div>
 
             <div class="stats-grid">
-                <article class="stat-card">
+
+                <div class="stat-card">
                     <p>Total Requests</p>
                     <strong id="stat-total">0</strong>
-                </article>
+                </div>
 
-                <article class="stat-card">
+                <div class="stat-card">
                     <p>New</p>
                     <strong id="stat-new">0</strong>
-                </article>
+                </div>
 
-                <article class="stat-card">
+                <div class="stat-card">
                     <p>In Progress</p>
                     <strong id="stat-progress">0</strong>
-                </article>
+                </div>
 
-                <article class="stat-card">
+                <div class="stat-card">
                     <p>Resolved</p>
                     <strong id="stat-resolved">0</strong>
-                </article>
+                </div>
+
             </div>
 
             <div class="section-heading">
-                <h2>Recent Requests</h2>
-                <button class="text-button" data-go="requests">View All</button>
+                <div>
+                    <h2>Recent Requests</h2>
+                    <p>Latest requests added</p>
+                </div>
+
+                <button class="text-button" data-go="requests">
+                    View All →
+                </button>
             </div>
 
             <div class="table-card">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>ID</th>
-                            <th>Title</th>
-                            <th>Requester</th>
-                            <th>Category</th>
-                            <th>Priority</th>
-                            <th>Status</th>
-                            <th>Date</th>
-                        </tr>
-                    </thead>
-                    <tbody id="recent-table"></tbody>
-                </table>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Title</th>
+                                <th>Requester</th>
+                                <th>Category</th>
+                                <th>Priority</th>
+                                <th>Status</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recent-table"></tbody>
+                    </table>
+                </div>
             </div>
+
         </section>
+
+
+        <!-- ALL REQUESTS -->
 
         <section id="requests-page" class="page hidden">
 
             <div class="section-heading">
-                <h2>All Requests</h2>
+                <div>
+                    <h2>All Requests</h2>
+                    <p>Search and manage all requests</p>
+                </div>
+
                 <button class="button button-primary" data-go="create">
                     + Create Request
                 </button>
             </div>
 
             <div class="toolbar">
-                <input id="search-input" type="search"
-                    placeholder="Search by title or requester">
+                <input
+                    type="search"
+                    id="search-input"
+                    placeholder="Search by title or requester..."
+                >
 
                 <select id="status-filter">
                     <option value="">All statuses</option>
@@ -124,80 +260,107 @@
             </div>
 
             <div class="table-card">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>ID</th>
-                            <th>Title</th>
-                            <th>Requester</th>
-                            <th>Category</th>
-                            <th>Priority</th>
-                            <th>Status</th>
-                            <th>Date</th>
-                            <th>Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody id="requests-table"></tbody>
-                </table>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Title</th>
+                                <th>Requester</th>
+                                <th>Category</th>
+                                <th>Priority</th>
+                                <th>Status</th>
+                                <th>Date</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="requests-table"></tbody>
+                    </table>
+                </div>
             </div>
+
         </section>
+
+
+        <!-- CREATE REQUEST -->
 
         <section id="create-page" class="page hidden">
 
-            <h2>Create a Request</h2>
+            <div class="section-heading">
+                <div>
+                    <h2>Create a Request</h2>
+                    <p>Complete the form to submit a new request</p>
+                </div>
+            </div>
 
             <form id="request-form" class="form-card">
 
-                <label>
-                    Request Title
-                    <input id="titre" minlength="5" maxlength="100" required>
-                </label>
+                <div class="form-grid">
 
-                <label>
-                    Requester Name
-                    <input id="demandeur" minlength="2" maxlength="60" required>
-                </label>
+                    <label>
+                        Request Title *
+                        <input id="titre" type="text"
+                               minlength="5" maxlength="100" required>
+                    </label>
 
-                <label>
-                    Category
-                    <select id="categorie" required>
-                        <option value="">Choose category</option>
-                        <option value="IT">IT</option>
-                        <option value="RH">RH</option>
-                        <option value="Autre">Autre</option>
-                    </select>
-                </label>
+                    <label>
+                        Requester Name *
+                        <input id="demandeur" type="text"
+                               minlength="2" maxlength="60" required>
+                    </label>
 
-                <label>
-                    Priority
-                    <select id="priorite" required>
-                        <option value="Basse">Basse</option>
-                        <option value="Normale" selected>Normale</option>
-                        <option value="Haute">Haute</option>
-                    </select>
-                </label>
+                    <label>
+                        Category *
+                        <select id="categorie" required>
+                            <option value="">Choose category</option>
+                            <option value="IT">IT</option>
+                            <option value="RH">RH</option>
+                            <option value="Autre">Autre</option>
+                        </select>
+                    </label>
 
-                <label>
-                    Description
-                    <textarea id="description" minlength="20"
-                        rows="5" required></textarea>
-                </label>
+                    <label>
+                        Priority *
+                        <select id="priorite" required>
+                            <option value="Basse">Basse</option>
+                            <option value="Normale" selected>Normale</option>
+                            <option value="Haute">Haute</option>
+                        </select>
+                    </label>
+
+                    <label class="full-width">
+                        Description *
+                        <textarea id="description" rows="5"
+                                  minlength="20" required></textarea>
+                        <small>Minimum 20 characters.</small>
+                    </label>
+
+                </div>
 
                 <div class="form-actions">
                     <button type="button" class="button button-light"
-                        data-go="dashboard">Cancel</button>
+                            data-go="dashboard">
+                        Cancel
+                    </button>
 
                     <button type="submit" class="button button-primary"
-                        id="submit-button">Submit Request</button>
+                            id="submit-button">
+                        Submit Request →
+                    </button>
                 </div>
+
             </form>
+
         </section>
 
-        <footer>FlowDesk - Internal Request Management System</footer>
+        <footer class="app-footer">
+            FlowDesk © 2026 — Internal Request Management System
+        </footer>
 
     </main>
 </div>
 
 <script src="js/app.js"></script>
+
 </body>
 </html>
