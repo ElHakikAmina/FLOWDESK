@@ -1,0 +1,260 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FLOWDESK | Request Management</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="app-container">
+
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div class="logo">
+                <div class="logo-icon">F</div>
+                <h2>FLOWDESK</h2>
+            </div>
+
+            <p class="menu-label">MENU</p>
+
+            <nav>
+                <a href="#" class="nav-link active" data-page="dashboard">
+                    <span>▦</span> Dashboard
+                </a>
+
+                <a href="#" class="nav-link" data-page="requests">
+                    <span>▤</span> All Requests
+                </a>
+
+                <a href="#" class="nav-link" data-page="create">
+                    <span>＋</span> Create Request
+                </a>
+            </nav>
+
+            <div class="sidebar-bottom">
+                <div class="user-profile">
+                    <div class="avatar">A</div>
+                    <div>
+                        <strong>Amina</strong>
+                        <small>Administrator</small>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <main class="main-content">
+
+            <header class="topbar">
+                <div>
+                    <h1 id="page-title">Dashboard</h1>
+                    <p>Welcome back! Here's your request overview.</p>
+                </div>
+
+                <button class="primary-btn"
+                    onclick="showPage('create')">
+                    + New Request
+                </button>
+            </header>
+
+            <!-- DASHBOARD -->
+            <section id="dashboard-page" class="page">
+
+                <div class="stats-grid">
+
+                    <div class="stat-card">
+                        <div class="stat-icon blue">▤</div>
+                        <p>Total Requests</p>
+                        <h2 id="total-count">0</h2>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon orange">◷</div>
+                        <p>New Requests</p>
+                        <h2 id="new-count">0</h2>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon purple">↻</div>
+                        <p>In Progress</p>
+                        <h2 id="progress-count">0</h2>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon green">✓</div>
+                        <p>Resolved</p>
+                        <h2 id="resolved-count">0</h2>
+                    </div>
+
+                </div>
+
+                <div class="content-card">
+
+                    <div class="section-header">
+                        <div>
+                            <h2>Recent Requests</h2>
+                            <p>Overview of the latest requests</p>
+                        </div>
+
+                        <button class="secondary-btn"
+                            onclick="showPage('requests')">
+                            View All
+                        </button>
+                    </div>
+
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Title</th>
+                                    <th>Requester</th>
+                                    <th>Category</th>
+                                    <th>Priority</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recent-table"></tbody>
+                        </table>
+                    </div>
+
+                </div>
+            </section>
+
+            <!-- ALL REQUESTS -->
+            <section id="requests-page" class="page hidden">
+
+                <div class="content-card">
+
+                    <div class="section-header">
+                        <div>
+                            <h2>All Requests</h2>
+                            <p>Manage and track internal requests</p>
+                        </div>
+                    </div>
+
+                    <div class="filters">
+
+                        <input type="text"
+                            id="search-input"
+                            placeholder="Search by title or requester...">
+
+                        <select id="status-filter">
+                            <option value="">All Statuses</option>
+                            <option value="New">New</option>
+                            <option value="In Progress">In Progress</option>
+                            <option value="Resolved">Resolved</option>
+                        </select>
+
+                    </div>
+
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Title</th>
+                                    <th>Requester</th>
+                                    <th>Category</th>
+                                    <th>Priority</th>
+                                    <th>Status</th>
+                                    <th>Date</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="requests-table"></tbody>
+                        </table>
+                    </div>
+
+                </div>
+            </section>
+
+            <!-- CREATE REQUEST -->
+            <section id="create-page" class="page hidden">
+
+                <div class="content-card form-card">
+
+                    <div class="section-header">
+                        <div>
+                            <h2>Create New Request</h2>
+                            <p>Fill in the information below</p>
+                        </div>
+                    </div>
+
+                    <form id="request-form">
+
+                        <div class="form-group">
+                            <label for="title">Request Title *</label>
+                            <input type="text" id="title"
+                                minlength="5" maxlength="100"
+                                placeholder="Example: Laptop not working"
+                                required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="requester">Requester Name *</label>
+                            <input type="text" id="requester"
+                                minlength="2" maxlength="60"
+                                placeholder="Enter employee name"
+                                required>
+                        </div>
+
+                        <div class="form-row">
+
+                            <div class="form-group">
+                                <label for="category">Category *</label>
+                                <select id="category" required>
+                                    <option value="">Select category</option>
+                                    <option value="IT">IT</option>
+                                    <option value="RH">RH</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="priority">Priority *</label>
+                                <select id="priority" required>
+                                    <option value="">Select priority</option>
+                                    <option value="Low">Low</option>
+                                    <option value="Normal">Normal</option>
+                                    <option value="High">High</option>
+                                </select>
+                            </div>
+
+                        </div>
+
+                        <div class="form-group">
+                            <label for="description">Description *</label>
+                            <textarea id="description"
+                                minlength="20"
+                                placeholder="Describe your request..."
+                                required></textarea>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="button"
+                                class="secondary-btn"
+                                onclick="showPage('requests')">
+                                Cancel
+                            </button>
+
+                            <button type="submit" class="primary-btn">
+                                Submit Request
+                            </button>
+                        </div>
+
+                    </form>
+
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
