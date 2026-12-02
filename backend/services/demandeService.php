@@ -2,37 +2,36 @@
 <?php
 
 class DemandeService {
-
     private $db;
 
-    public function __construct($database) {
+    private $categories = ['IT', 'RH', 'Autre'];
+    private $priorities = ['Basse', 'Normale', 'Haute'];
+    private $statuses = ['Nouveau', 'En cours', 'Résolu'];
+
+    public function __construct(PDO $database) {
         $this->db = $database;
     }
 
-    // =====================================
-    // GET ALL REQUESTS
-    // =====================================
-
-    public function getAll($search = "", $status = "") {
-
-        $sql = "SELECT * FROM demandes WHERE 1=1";
+    public function getAll($search = '', $status = '') {
+        $sql = 'SELECT * FROM demandes WHERE 1=1';
         $params = [];
 
-        if ($search !== "") {
-
-            $sql .= " AND (titre LIKE :search
-                      OR demandeur LIKE :search)";
-
-            $params["search"] = "%" . $search . "%";
+        if ($search !== '') {
+            $sql .= ' AND (titre LIKE :title_search OR demandeur LIKE :requester_search)';
+            $params['title_search'] = "%$search%";
+            $params['requester_search'] = "%$search%";
         }
 
-        if ($status !== "") {
+        if ($status !== '') {
+            if (!in_array($status, $this->statuses, true)) {
+                throw new InvalidArgumentException('Statut invalide.');
+            }
 
-            $sql .= " AND statut = :status";
-            $params["status"] = $status;
+            $sql .= ' AND statut = :status';
+            $params['status'] = $status;
         }
 
-        $sql .= " ORDER BY date_creation DESC";
+        $sql .= ' ORDER BY date_creation DESC';
 
         $stmt = $this->db->prepare($sql);
         $stmt->execute($params);
@@ -40,191 +39,129 @@ class DemandeService {
         return $stmt->fetchAll();
     }
 
-    // =====================================
-    // CREATE REQUEST
-    // =====================================
-
     public function create($data) {
+        $title = trim($data['titre'] ?? '');
+        $requester = trim($data['demandeur'] ?? '');
+        $category = $data['categorie'] ?? '';
+        $priority = $data['priorite'] ?? 'Normale';
+        $description = trim($data['description'] ?? '');
 
-        $title = trim($data["titre"] ?? "");
-        $requester = trim($data["demandeur"] ?? "");
-        $category = $data["categorie"] ?? "";
-        $priority = $data["priorite"] ?? "";
-        $description = trim($data["description"] ?? "");
-
-        // Validate title
-        if (mb_strlen($title) < 5 ||
-            mb_strlen($title) > 100) {
-
+        if (mb_strlen($title) < 5 || mb_strlen($title) > 100) {
             throw new InvalidArgumentException(
-                "Title must contain between 5 and 100 characters."
+                'Le titre doit contenir entre 5 et 100 caractères.'
             );
         }
 
-        // Validate requester
-        if (mb_strlen($requester) < 2 ||
-            mb_strlen($requester) > 60) {
-
+        if (mb_strlen($requester) < 2 || mb_strlen($requester) > 60) {
             throw new InvalidArgumentException(
-                "Requester must contain between 2 and 60 characters."
+                'Le demandeur doit contenir entre 2 et 60 caractères.'
             );
         }
 
-        // Validate category
-        if (!in_array($category, ["IT", "RH", "Autre"], true)) {
-
-            throw new InvalidArgumentException(
-                "Invalid category."
-            );
+        if (!in_array($category, $this->categories, true)) {
+            throw new InvalidArgumentException('Catégorie invalide.');
         }
 
-        // Validate priority
-        if (!in_array($priority, ["Basse", "Normale", "Haute"], true)) {
-
-            throw new InvalidArgumentException(
-                "Invalid priority."
-            );
+        if (!in_array($priority, $this->priorities, true)) {
+            throw new InvalidArgumentException('Priorité invalide.');
         }
 
-        // Validate description
         if (mb_strlen($description) < 20) {
-
             throw new InvalidArgumentException(
-                "Description must contain at least 20 characters."
+                'La description doit contenir au moins 20 caractères.'
             );
         }
 
-        $sql = "INSERT INTO demandes
-                (titre, demandeur, categorie,
-                 priorite, description)
-
-                VALUES
-                (:titre, :demandeur, :categorie,
-                 :priorite, :description)";
+        $sql = 'INSERT INTO demandes
+        (titre, demandeur, categorie, priorite, description)
+        VALUES
+        (:titre, :demandeur, :categorie, :priorite, :description)';
 
         $stmt = $this->db->prepare($sql);
 
         $stmt->execute([
-            "titre" => $title,
-            "demandeur" => $requester,
-            "categorie" => $category,
-            "priorite" => $priority,
-            "description" => $description
+            'titre' => $title,
+            'demandeur' => $requester,
+            'categorie' => $category,
+            'priorite' => $priority,
+            'description' => $description
         ]);
 
         return [
-            "id" => (int) $this->db->lastInsertId(),
-            "message" => "Request created successfully."
+            'id' => (int) $this->db->lastInsertId(),
+            'message' => 'Demande créée avec succès.'
         ];
     }
 
-    // =====================================
-    // UPDATE REQUEST
-    // =====================================
-
     public function update($id, $data) {
-
         $stmt = $this->db->prepare(
-            "SELECT * FROM demandes WHERE id = :id"
+            'SELECT * FROM demandes WHERE id = :id'
         );
 
-        $stmt->execute(["id" => $id]);
+        $stmt->execute(['id' => $id]);
+        $current = $stmt->fetch();
 
-        $request = $stmt->fetch();
-
-        if (!$request) {
-            throw new OutOfBoundsException(
-                "Request not found."
-            );
+        if (!$current) {
+            throw new OutOfBoundsException('Demande introuvable.');
         }
 
-        $fields = [];
-        $params = ["id" => $id];
+        $updates = [];
+        $params = ['id' => $id];
 
-        // Update priority
-        if (array_key_exists("priorite", $data)) {
+        if (isset($data['priorite'])) {
+            if (!in_array($data['priorite'], $this->priorities, true)) {
+                throw new InvalidArgumentException('Priorité invalide.');
+            }
 
-            if (!in_array(
-                $data["priorite"],
-                ["Basse", "Normale", "Haute"],
-                true
-            )) {
+            $updates[] = 'priorite = :priorite';
+            $params['priorite'] = $data['priorite'];
+        }
+
+        if (isset($data['statut'])) {
+            $nextStatus = [
+                'Nouveau' => 'En cours',
+                'En cours' => 'Résolu',
+                'Résolu' => null
+            ];
+
+            if (
+                !isset($nextStatus[$current['statut']]) ||
+                $data['statut'] !== $nextStatus[$current['statut']]
+            ) {
                 throw new InvalidArgumentException(
-                    "Invalid priority."
+                    'Transition non autorisée. Nouveau → En cours → Résolu.'
                 );
             }
 
-            $fields[] = "priorite = :priorite";
-            $params["priorite"] = $data["priorite"];
+            $updates[] = 'statut = :statut';
+            $params['statut'] = $data['statut'];
         }
 
-        // Update status
-        if (array_key_exists("statut", $data)) {
-
-            $currentStatus = $request["statut"];
-            $newStatus = $data["statut"];
-
-            $allowedTransitions = [
-                "Nouveau" => "En cours",
-                "En cours" => "Résolu"
-            ];
-
-            if ($newStatus !== $currentStatus) {
-
-                if (
-                    !isset($allowedTransitions[$currentStatus]) ||
-                    $allowedTransitions[$currentStatus] !== $newStatus
-                ) {
-                    throw new InvalidArgumentException(
-                        "Invalid status transition."
-                    );
-                }
-
-                $fields[] = "statut = :statut";
-                $params["statut"] = $newStatus;
-            }
-        }
-
-        if (empty($fields)) {
-
+        if (empty($updates)) {
             throw new InvalidArgumentException(
-                "No valid changes provided."
+                'Aucune modification valide.'
             );
         }
 
-        $sql = "UPDATE demandes SET " .
-               implode(", ", $fields) .
-               " WHERE id = :id";
+        $sql = 'UPDATE demandes SET ' .
+            implode(', ', $updates) . ' WHERE id = :id';
 
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute($params);
+        $this->db->prepare($sql)->execute($params);
 
-        return [
-            "message" => "Request updated successfully."
-        ];
+        return ['message' => 'Demande mise à jour avec succès.'];
     }
 
-    // =====================================
-    // DELETE REQUEST
-    // =====================================
-
     public function delete($id) {
-
         $stmt = $this->db->prepare(
-            "DELETE FROM demandes WHERE id = :id"
+            'DELETE FROM demandes WHERE id = :id'
         );
 
-        $stmt->execute(["id" => $id]);
+        $stmt->execute(['id' => $id]);
 
         if ($stmt->rowCount() === 0) {
-
-            throw new OutOfBoundsException(
-                "Request not found."
-            );
+            throw new OutOfBoundsException('Demande introuvable.');
         }
 
-        return [
-            "message" => "Request deleted successfully."
-        ];
+        return ['message' => 'Demande supprimée avec succès.'];
     }
 }
