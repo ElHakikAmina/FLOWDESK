@@ -1,173 +1,110 @@
 
 <?php
 
-header("Content-Type: application/json; charset=UTF-8");
+header('Content-Type: application/json; charset=UTF-8');
 
-require_once __DIR__ . "/../config/database.php";
-require_once __DIR__ . "/../services/demandeService.php";
+if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
+    header('Access-Control-Allow-Methods: GET, POST, PATCH, DELETE, OPTIONS');
+    header('Access-Control-Allow-Headers: Content-Type');
+    http_response_code(204);
+    exit;
+}
 
-// JSON response helper
-function response($status, $data) {
-    http_response_code($status);
-    echo json_encode(
-        $data,
-        JSON_UNESCAPED_UNICODE
-    );
+require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../services/DemandeService.php';
+
+function respond($code, $data) {
+    http_response_code($code);
+    echo json_encode($data, JSON_UNESCAPED_UNICODE);
     exit;
 }
 
 try {
-
-    // Database connection
     $database = new Database();
     $db = $database->connect();
 
-    // Service initialization
     $service = new DemandeService($db);
+    $method = $_SERVER['REQUEST_METHOD'];
 
-    // HTTP method
-    $method = $_SERVER["REQUEST_METHOD"];
+    $id = null;
 
-    // Request ID
-    $id = isset($_GET["id"])
-        ? filter_var($_GET["id"], FILTER_VALIDATE_INT)
-        : null;
+    if (isset($_GET['id'])) {
+        $id = filter_var($_GET['id'], FILTER_VALIDATE_INT);
 
-    if (isset($_GET["id"]) && (!$id || $id < 1)) {
-        throw new InvalidArgumentException("Invalid request ID.");
-    }
-
-    // Read JSON body
-    $rawInput = file_get_contents("php://input");
-    $data = [];
-
-    if ($rawInput !== "") {
-
-        $data = json_decode($rawInput, true);
-
-        if (!is_array($data)) {
-            throw new InvalidArgumentException(
-                "Invalid JSON request body."
-            );
+        if (!$id || $id < 1) {
+            throw new InvalidArgumentException('ID invalide.');
         }
     }
 
-    // =====================================
-    // GET: LIST AND FILTER REQUESTS
-    // =====================================
+    if ($method === 'GET') {
+        $data = $service->getAll(
+            trim($_GET['search'] ?? ''),
+            trim($_GET['status'] ?? '')
+        );
 
-    if ($method === "GET") {
-
-        $search = $_GET["search"] ?? "";
-        $status = $_GET["status"] ?? "";
-
-        $validStatuses = [
-            "Nouveau",
-            "En cours",
-            "Résolu"
-        ];
-
-        if (
-            $status !== "" &&
-            !in_array($status, $validStatuses, true)
-        ) {
-            throw new InvalidArgumentException(
-                "Invalid status filter."
-            );
-        }
-
-        $requests = $service->getAll($search, $status);
-
-        response(200, [
-            "success" => true,
-            "data" => $requests
+        respond(200, [
+            'success' => true,
+            'data' => $data
         ]);
     }
 
-    // =====================================
-    // POST: CREATE REQUEST
-    // =====================================
+    $raw = file_get_contents('php://input');
+    $data = $raw !== '' ? json_decode($raw, true) : [];
 
-    elseif ($method === "POST") {
-
-        $result = $service->create($data);
-
-        response(201, [
-            "success" => true,
-            "data" => $result
-        ]);
+    if (!is_array($data)) {
+        throw new InvalidArgumentException('JSON invalide.');
     }
 
-    // =====================================
-    // PATCH: UPDATE REQUEST
-    // =====================================
+    if ($method === 'POST') {
+        respond(201, [
+            'success' => true
+        ] + $service->create($data));
+    }
 
-    elseif ($method === "PATCH") {
-
+    if ($method === 'PATCH') {
         if (!$id) {
-            throw new InvalidArgumentException(
-                "Request ID is required."
-            );
+            throw new InvalidArgumentException('ID requis.');
         }
 
-        $result = $service->update($id, $data);
-
-        response(200, [
-            "success" => true,
-            "data" => $result
-        ]);
+        respond(200, [
+            'success' => true
+        ] + $service->update($id, $data));
     }
 
-    // =====================================
-    // DELETE: DELETE REQUEST
-    // =====================================
-
-    elseif ($method === "DELETE") {
-
+    if ($method === 'DELETE') {
         if (!$id) {
-            throw new InvalidArgumentException(
-                "Request ID is required."
-            );
+            throw new InvalidArgumentException('ID requis.');
         }
 
-        $result = $service->delete($id);
-
-        response(200, [
-            "success" => true,
-            "data" => $result
-        ]);
+        respond(200, [
+            'success' => true
+        ] + $service->delete($id));
     }
 
-    else {
+    header('Allow: GET, POST, PATCH, DELETE');
 
-        header("Allow: GET, POST, PATCH, DELETE");
-
-        response(405, [
-            "success" => false,
-            "message" => "HTTP method not allowed."
-        ]);
-    }
+    respond(405, [
+        'success' => false,
+        'message' => 'Méthode non autorisée.'
+    ]);
 
 } catch (InvalidArgumentException $e) {
-
-    response(400, [
-        "success" => false,
-        "message" => $e->getMessage()
+    respond(400, [
+        'success' => false,
+        'message' => $e->getMessage()
     ]);
 
 } catch (OutOfBoundsException $e) {
-
-    response(404, [
-        "success" => false,
-        "message" => $e->getMessage()
+    respond(404, [
+        'success' => false,
+        'message' => $e->getMessage()
     ]);
 
 } catch (Throwable $e) {
-
     error_log($e->getMessage());
 
-    response(500, [
-        "success" => false,
-        "message" => "An internal server error occurred."
+    respond(500, [
+        'success' => false,
+        'message' => 'Erreur serveur. Vérifiez la base de données.'
     ]);
 }

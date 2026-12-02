@@ -1,375 +1,216 @@
 
-// =====================================
-// FLOWDESK - FRONTEND JAVASCRIPT
-// =====================================
+const API_URL = '../backend/api/demandes.php';
 
-// Load requests from browser storage
-let requests = JSON.parse(
-    localStorage.getItem("flowdesk_requests") || "[]"
-);
+const pages = ['dashboard', 'requests', 'create'];
 
-// Save requests
-function saveRequests() {
-    localStorage.setItem(
-        "flowdesk_requests",
-        JSON.stringify(requests)
-    );
+const $ = id => document.getElementById(id);
+
+function showAlert(message, type = 'success') {
+    const alert = $('alert');
+    alert.textContent = message;
+    alert.className = `alert ${type}`;
+
+    setTimeout(() => alert.classList.add('hidden'), 4000);
 }
-
-// Prevent HTML injection in displayed data
-function escapeHTML(value) {
-    return String(value).replace(/[&<>"']/g, char => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#39;"
-    })[char]);
-}
-
-// =====================================
-// NAVIGATION
-// =====================================
 
 function showPage(page) {
-
-    document.querySelectorAll(".page").forEach(section => {
-        section.classList.add("hidden");
+    pages.forEach(name => {
+        $(`${name}-page`).classList.toggle('hidden', name !== page);
     });
 
-    document.getElementById(page + "-page")
-        .classList.remove("hidden");
-
-    document.querySelectorAll(".nav-link").forEach(link => {
-        link.classList.remove("active");
+    document.querySelectorAll('.nav-link').forEach(button => {
+        button.classList.toggle('active', button.dataset.page === page);
     });
 
-    const activeLink = document.querySelector(
-        `[data-page="${page}"]`
-    );
+    $('page-title').textContent =
+        page === 'dashboard' ? 'Dashboard' :
+        page === 'requests' ? 'All Requests' : 'Create Request';
 
-    if (activeLink) {
-        activeLink.classList.add("active");
-    }
-
-    const titles = {
-        dashboard: "Dashboard",
-        requests: "All Requests",
-        create: "Create Request"
-    };
-
-    document.getElementById("page-title").textContent =
-        titles[page];
-
-    if (page === "create") {
-        document.getElementById("request-form").reset();
-    }
-
-    renderRequests();
+    if (page !== 'create') loadRequests();
 }
 
-// Sidebar navigation
-document.querySelectorAll(".nav-link").forEach(link => {
-
-    link.addEventListener("click", function(event) {
-        event.preventDefault();
-        showPage(this.dataset.page);
+async function apiRequest(url = API_URL, options = {}) {
+    const response = await fetch(url, {
+        ...options,
+        headers: {
+            'Content-Type': 'application/json',
+            ...(options.headers || {})
+        }
     });
 
-});
+    const result = await response.json();
 
-// =====================================
-// CREATE REQUEST
-// =====================================
+    if (!response.ok || result.success === false) {
+        throw new Error(result.message || 'Server error');
+    }
 
-document.getElementById("request-form")
-    .addEventListener("submit", function(event) {
+    return result;
+}
 
+function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, char => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#039;'
+    }[char]));
+}
+
+function rowHtml(item, actions = false) {
+    const nextStatus = {
+        'Nouveau': 'En cours',
+        'En cours': 'Résolu',
+        'Résolu': null
+    };
+
+    const next = nextStatus[item.statut];
+
+    return `
+        <tr>
+            <td>${escapeHtml(item.id)}</td>
+            <td>${escapeHtml(item.titre)}</td>
+            <td>${escapeHtml(item.demandeur)}</td>
+            <td>${escapeHtml(item.categorie)}</td>
+            <td>${escapeHtml(item.priorite)}</td>
+            <td>${escapeHtml(item.statut)}</td>
+            <td>${escapeHtml(item.date_creation)}</td>
+            ${actions ? `<td>
+                ${next ? `<button class="action-btn"
+                    data-action="status"
+                    data-id="${item.id}"
+                    data-next="${escapeHtml(next)}">${escapeHtml(next)}</button>` : ''}
+                <button class="action-btn"
+                    data-action="delete"
+                    data-id="${item.id}">Delete</button>
+            </td>` : ''}
+        </tr>
+    `;
+}
+
+async function loadRequests() {
+    try {
+        const params = new URLSearchParams();
+
+        const search = $('search-input')?.value.trim() || '';
+        const status = $('status-filter')?.value || '';
+
+        if (search) params.set('search', search);
+        if (status) params.set('status', status);
+
+        const result = await apiRequest(`${API_URL}?${params}`);
+        const requests = result.data;
+
+        $('stat-total').textContent = requests.length;
+        $('stat-new').textContent =
+            requests.filter(r => r.statut === 'Nouveau').length;
+        $('stat-progress').textContent =
+            requests.filter(r => r.statut === 'En cours').length;
+        $('stat-resolved').textContent =
+            requests.filter(r => r.statut === 'Résolu').length;
+
+        $('recent-table').innerHTML = requests.length
+            ? requests.slice(0, 5).map(r => rowHtml(r)).join('')
+            : '<tr><td colspan="7">No requests found.</td></tr>';
+
+        $('requests-table').innerHTML = requests.length
+            ? requests.map(r => rowHtml(r, true)).join('')
+            : '<tr><td colspan="8">No requests found.</td></tr>';
+
+    } catch (error) {
+        showAlert(error.message, 'error');
+    }
+}
+
+// Create
+$('request-form').addEventListener('submit', async event => {
     event.preventDefault();
 
-    const title = document.getElementById("title").value.trim();
-    const requester = document.getElementById("requester").value.trim();
-    const category = document.getElementById("category").value;
-    const priority = document.getElementById("priority").value;
-    const description = document.getElementById("description").value.trim();
-
-    // Frontend validation
-    if (title.length < 5 || title.length > 100) {
-        alert("Title must contain between 5 and 100 characters.");
-        return;
-    }
-
-    if (requester.length < 2 || requester.length > 60) {
-        alert("Requester name must contain between 2 and 60 characters.");
-        return;
-    }
-
-    if (description.length < 20) {
-        alert("Description must contain at least 20 characters.");
-        return;
-    }
-
-    if (!category || !priority) {
-        alert("Please select a category and priority.");
-        return;
-    }
-
-    // Create request object
-    const newRequest = {
-        id: Date.now(),
-        title: title,
-        requester: requester,
-        category: category,
-        priority: priority,
-        description: description,
-        status: "New",
-        date: new Date().toISOString()
+    const data = {
+        titre: $('titre').value.trim(),
+        demandeur: $('demandeur').value.trim(),
+        categorie: $('categorie').value,
+        priorite: $('priorite').value,
+        description: $('description').value.trim()
     };
 
-    requests.unshift(newRequest);
+    if (data.titre.length < 5 || data.titre.length > 100) {
+        return showAlert('Title must contain 5 to 100 characters.', 'error');
+    }
 
-    saveRequests();
-    renderRequests();
+    if (data.demandeur.length < 2 || data.demandeur.length > 60) {
+        return showAlert('Requester must contain 2 to 60 characters.', 'error');
+    }
 
-    alert("Request created successfully!");
+    if (data.description.length < 20) {
+        return showAlert('Description must contain at least 20 characters.', 'error');
+    }
 
-    showPage("requests");
+    try {
+        const result = await apiRequest(API_URL, {
+            method: 'POST',
+            body: JSON.stringify(data)
+        });
+
+        $('request-form').reset();
+        $('priorite').value = 'Normale';
+
+        showPage('dashboard');
+        showAlert(`${result.message} ID: ${result.id}`);
+
+    } catch (error) {
+        showAlert(error.message, 'error');
+    }
 });
 
-// =====================================
-// STATUS AND PRIORITY BADGES
-// =====================================
+// Navigation and actions
+document.addEventListener('click', async event => {
+    const nav = event.target.closest('[data-page]');
+    const go = event.target.closest('[data-go]');
+    const action = event.target.closest('[data-action]');
 
-function getStatusBadge(status) {
+    if (nav) return showPage(nav.dataset.page);
+    if (go) return showPage(go.dataset.go);
+    if (!action) return;
 
-    const classes = {
-        "New": "status-new",
-        "In Progress": "status-progress",
-        "Resolved": "status-resolved"
-    };
+    try {
+        const id = action.dataset.id;
 
-    return `<span class="badge ${classes[status]}">
-        ${escapeHTML(status)}
-    </span>`;
-}
+        if (action.dataset.action === 'delete') {
+            if (!confirm('Delete this request?')) return;
 
-function getPriorityBadge(priority) {
+            const result = await apiRequest(
+                `${API_URL}?id=${encodeURIComponent(id)}`,
+                { method: 'DELETE' }
+            );
 
-    const classes = {
-        "Low": "priority-low",
-        "Normal": "priority-normal",
-        "High": "priority-high"
-    };
-
-    return `<span class="badge ${classes[priority]}">
-        ${escapeHTML(priority)}
-    </span>`;
-}
-
-// =====================================
-// DISPLAY REQUESTS
-// =====================================
-
-function renderRequests() {
-
-    const table = document.getElementById("requests-table");
-    const recentTable = document.getElementById("recent-table");
-
-    const searchInput = document.getElementById("search-input");
-    const statusFilter = document.getElementById("status-filter");
-
-    const search = searchInput.value.toLowerCase();
-    const status = statusFilter.value;
-
-    // Search and filter
-    const filteredRequests = requests.filter(request => {
-
-        const matchesSearch =
-            request.title.toLowerCase().includes(search) ||
-            request.requester.toLowerCase().includes(search);
-
-        const matchesStatus =
-            status === "" || request.status === status;
-
-        return matchesSearch && matchesStatus;
-    });
-
-    // All requests table
-    if (filteredRequests.length === 0) {
-
-        table.innerHTML = `
-            <tr>
-                <td colspan="8" class="empty-message">
-                    No requests found.
-                </td>
-            </tr>
-        `;
-
-    } else {
-
-        table.innerHTML = filteredRequests.map(request => `
-            <tr>
-                <td>#${escapeHTML(request.id)}</td>
-                <td>${escapeHTML(request.title)}</td>
-                <td>${escapeHTML(request.requester)}</td>
-                <td>${escapeHTML(request.category)}</td>
-                <td>${getPriorityBadge(request.priority)}</td>
-                <td>${getStatusBadge(request.status)}</td>
-                <td>${new Date(request.date).toLocaleDateString()}</td>
-                <td>
-                    <button class="action-btn edit-btn"
-                        onclick="editRequest(${request.id})">
-                        Edit
-                    </button>
-
-                    <button class="action-btn delete-btn"
-                        onclick="deleteRequest(${request.id})">
-                        Delete
-                    </button>
-                </td>
-            </tr>
-        `).join("");
-
-    }
-
-    // Recent requests table
-    const recentRequests = requests.slice(0, 5);
-
-    if (recentRequests.length === 0) {
-
-        recentTable.innerHTML = `
-            <tr>
-                <td colspan="6" class="empty-message">
-                    No requests available.
-                </td>
-            </tr>
-        `;
-
-    } else {
-
-        recentTable.innerHTML = recentRequests.map(request => `
-            <tr>
-                <td>#${escapeHTML(request.id)}</td>
-                <td>${escapeHTML(request.title)}</td>
-                <td>${escapeHTML(request.requester)}</td>
-                <td>${escapeHTML(request.category)}</td>
-                <td>${getPriorityBadge(request.priority)}</td>
-                <td>${getStatusBadge(request.status)}</td>
-            </tr>
-        `).join("");
-
-    }
-
-    updateStatistics();
-}
-
-// =====================================
-// DASHBOARD STATISTICS
-// =====================================
-
-function updateStatistics() {
-
-    document.getElementById("total-count").textContent =
-        requests.length;
-
-    document.getElementById("new-count").textContent =
-        requests.filter(r => r.status === "New").length;
-
-    document.getElementById("progress-count").textContent =
-        requests.filter(r => r.status === "In Progress").length;
-
-    document.getElementById("resolved-count").textContent =
-        requests.filter(r => r.status === "Resolved").length;
-}
-
-// =====================================
-// EDIT REQUEST
-// =====================================
-
-function editRequest(id) {
-
-    const request = requests.find(r => r.id === id);
-
-    if (!request) return;
-
-    // Change priority
-    const newPriority = prompt(
-        "Enter new priority: Low, Normal or High",
-        request.priority
-    );
-
-    if (newPriority === null) return;
-
-    const priority = newPriority.trim().toLowerCase();
-
-    const priorityMap = {
-        low: "Low",
-        normal: "Normal",
-        high: "High"
-    };
-
-    if (!priorityMap[priority]) {
-        alert("Invalid priority.");
-        return;
-    }
-
-    request.priority = priorityMap[priority];
-
-    // Change status according to lifecycle
-    if (request.status !== "Resolved") {
-
-        const nextStatus = request.status === "New"
-            ? "In Progress"
-            : "Resolved";
-
-        const confirmStatus = confirm(
-            `Do you want to change status to ${nextStatus}?`
-        );
-
-        if (confirmStatus) {
-            request.status = nextStatus;
+            showAlert(result.message);
+            await loadRequests();
         }
+
+        if (action.dataset.action === 'status') {
+            const result = await apiRequest(
+                `${API_URL}?id=${encodeURIComponent(id)}`,
+                {
+                    method: 'PATCH',
+                    body: JSON.stringify({
+                        statut: action.dataset.next
+                    })
+                }
+            );
+
+            showAlert(result.message);
+            await loadRequests();
+        }
+
+    } catch (error) {
+        showAlert(error.message, 'error');
     }
+});
 
-    saveRequests();
-    renderRequests();
+$('search-input').addEventListener('input', loadRequests);
+$('status-filter').addEventListener('change', loadRequests);
 
-    alert("Request updated successfully!");
-}
+$('today-label').textContent = new Date().toLocaleDateString('fr-FR');
 
-// =====================================
-// DELETE REQUEST
-// =====================================
-
-function deleteRequest(id) {
-
-    const confirmation = confirm(
-        "Are you sure you want to delete this request?"
-    );
-
-    if (!confirmation) return;
-
-    requests = requests.filter(request => request.id !== id);
-
-    saveRequests();
-    renderRequests();
-
-    alert("Request deleted successfully!");
-}
-
-// =====================================
-// SEARCH AND FILTER EVENTS
-// =====================================
-
-document.getElementById("search-input")
-    .addEventListener("input", renderRequests);
-
-document.getElementById("status-filter")
-    .addEventListener("change", renderRequests);
-
-// =====================================
-// INITIALIZATION
-// =====================================
-
-renderRequests();
-showPage("dashboard");
+showPage('dashboard');
